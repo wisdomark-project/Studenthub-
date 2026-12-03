@@ -28,14 +28,10 @@ exports.handler = async (event) => {
     const r = await fetch(`${PROVIDER_URL}?${params}`, {
       headers: { AccessToken: process.env.ALOC_TOKEN || '', Accept: 'application/json' }
     });
-    const j = await r.json();
+    const text = await r.text();
+    let j = {};
+    try { j = JSON.parse(text); } catch (e) {}
+    if (!process.env.ALOC_TOKEN) {
+      return { statusCode: 500, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'ALOC_TOKEN is not set on the server' }) };
+    }
     const raw = Array.isArray(j.data) ? j.data : (j.data ? [j.data] : []);
-    return {
-      statusCode: r.ok ? 200 : r.status,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(r.ok ? { data: raw.map((q) => normalize(q, subject)) } : { error: j.message || 'Provider error' })
-    };
-  } catch (e) {
-    return { statusCode: 502, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Could not reach question provider' }) };
-  }
-};
